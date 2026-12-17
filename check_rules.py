@@ -15,6 +15,7 @@ messier). It means the logic is right on clear-cut cases. Phase 4
 """
 
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -235,9 +236,53 @@ for name, t in [("joins a car lost at impact (T-bone)", t_join_at_impact),
     check("Repairs", name, t)
 
 
+# ------------------------------------------------------------- alerts (make_alerts.py)
+
+def t_blur():
+    import make_alerts as ma
+    rng = np.random.default_rng(1)
+    img = rng.integers(0, 255, (200, 300, 3), dtype=np.uint8)
+    before = img.copy()
+    car, person = (50, 40, 150, 140), (200, 20, 260, 180)
+    ma.privacy_blur(img, [car], [person])
+    plate_top = int(140 - ma.PLATE_BAND * 100)
+    assert not np.array_equal(img[plate_top:140, 50:150], before[plate_top:140, 50:150]), "plate area not pixelated"
+    assert np.array_equal(img[40:plate_top - 1, 50:150], before[40:plate_top - 1, 50:150]), "top of the car was blurred too"
+    assert not np.array_equal(img[20:180, 200:260], before[20:180, 200:260]), "person not pixelated"
+    assert np.array_equal(img[:, 160:195], before[:, 160:195]), "pixels outside the boxes changed"
+    ma.pixelate(img, (-40, -40, 10, 10))      # box partly off the image
+    ma.pixelate(img, (5, 5, 6, 6))            # box too small to matter
+    ma.pixelate(img, (290, 190, 400, 400))
+
+
+def t_page_escapes():
+    import tempfile
+    import make_alerts as ma
+    old_dir = ma.ALERT_DIR
+    with tempfile.TemporaryDirectory() as tmp:
+        ma.ALERT_DIR = Path(tmp)
+        try:
+            ma.write_page([{"id": "x", "camera": "<script>alert(1)</script>", "video": "v.mp4",
+                            "contact_s": 1, "alert_s": 3, "score": 0.9, "snapshot": "x.jpg",
+                            "vehicles": [{"id": 1, "type": "car"}], "note": "a & b", "saved": "2026-12-16",
+                            "signals": {"overlap_iou": .2, "slowdown_lengths_per_s": 2,
+                                        "both_stopped_s": 2, "closing_lengths_per_s": 2}}])
+            page = (Path(tmp) / "index.html").read_text(encoding="utf-8")
+        finally:
+            ma.ALERT_DIR = old_dir
+    assert "<script>" not in page, "a label could run code in the alert page"
+    assert "&lt;script&gt;" in page and "a &amp; b" in page, "labels weren't shown (escaped)"
+    assert "DEMO ONLY" in page, "demo-only notice missing"
+
+
+for name, t in [("pixelates plates and people, nothing else", t_blur),
+                ("alert page shows labels safely", t_page_escapes)]:
+    check("Alerts", name, t)
+
+
 # ------------------------------------------------------------- report
 
-for group in ("Signals", "Scenarios", "Repairs"):
+for group in ("Signals", "Scenarios", "Repairs", "Alerts"):
     rows = [r for r in results if r[0] == group]
     print(f"\n{group}: {sum(r[2] == 'PASS' for r in rows)}/{len(rows)} passing")
     for _, name, status, msg in rows:

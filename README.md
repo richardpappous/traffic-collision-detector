@@ -34,6 +34,8 @@ Tune and test scores are about the same, so the thresholds weren't overfit to th
 | Overlap seen, but the slowdown looked too gentle on screen | 4 |
 | Overlap seen, but the approach (closing speed) looked too slow | 2 |
 
+The one caught test crash is partly luck: the truck's track at impact was later joined by `stitch.py` to a different car behind the car that was hit, and the alert's overlap and stop came from that wrong car. (A truck-to-car class change could block such joins; not added, since rules are frozen after the test.)
+
 The one test false alarm was at night: a moving car and its headlight smear were boxed as two separate vehicles. In tuning, the main false alarms were stop-and-go traffic jams, which the closing-speed signal was added to reject. It worked on simulated jams but separated real crashes from jams only weakly.
 
 **What this shows:** a hand-written rule system built from detection + tracking is limited mostly by the tracker on real footage (lost tracks at impact, missed vehicles at night), not by the thresholds. Next steps would be a stronger detector, longer clips after each crash, and training a model on the crash moments (Phase 7).
@@ -59,6 +61,10 @@ python cut_cadp_clips.py                                    # source videos -> d
 python label_clips.py                                      # mark the moment of impact in each clip
 python evaluate.py --labels data/cadp/labels.csv --split tune
 ```
+Demo alerts (snapshot with plates and people pixelated, a local alert page, a demo video):
+```
+python make_alerts.py data/cadp/clips/<clip>.mp4 --camera "camera label" --demo
+```
 
 ## Files
 | File | What it does |
@@ -66,6 +72,7 @@ python evaluate.py --labels data/cadp/labels.csv --split tune
 | `track_video.py` | YOLO + ByteTrack on a video; saves every vehicle's boxes to `outputs/<video>/tracks.csv` |
 | `tracks.py` | Loads tracks; computes speed, speed in vehicle lengths/s, heading |
 | `collision_rules.py` | **The collision logic**: overlap + sudden stop + both stay stopped |
+| `make_alerts.py` | Turns detections into demo alerts: an alert record (camera, time, score, signals), a snapshot with plates and people pixelated, a local alert page (`outputs/alerts/index.html`) and an optional demo video. Never sends anything anywhere. |
 | `get_tad_videos.py` | Downloads chosen TAD videos out of its 4.5 GB zip (byte ranges + checksum), without the whole file |
 | `sweep_thresholds.py` | Tries a grid of threshold values on the tune clips and the made-up traps; saves a table |
 | `stitch.py` | Track repair: drops double boxes on one car, joins a car the tracker lost and found again |
