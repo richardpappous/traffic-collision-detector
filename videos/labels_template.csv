@@ -1,0 +1,7 @@
+video,split,crash_time_s
+example_crash.mp4,tune,12.4
+example_two_crashes.mp4,tune,8.0
+example_two_crashes.mp4,tune,41.5
+example_normal_traffic.mp4,tune,
+example_test_crash.mp4,test,22.0
+example_test_normal.mp4,test,

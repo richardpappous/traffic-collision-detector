@@ -1,0 +1,9 @@
+# Large or private files: keep out of GitHub
+*.pt
+videos/*.mp4
+videos/*.avi
+videos/*.mov
+outputs/
+data/
+runs/
+__pycache__/
